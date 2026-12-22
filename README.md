@@ -1,8 +1,10 @@
-# Queen Bee for the Atari 8-bit
+# Queen Bee for the Atari 8-bit and Apple II
 
-A conversion of **Queen Bee**, Keith Budden's 1974 board game, for Atari 8-bit computers. It is written in 6502 assembly and runs on a stock 48K machine with no add-ons.
+A conversion of **Queen Bee**, Keith Budden's 1974 board game, for Atari 8-bit computers, with a port to the Apple II. Both are written in 6502 assembly and run on a stock 48K machine with no add-ons.
 
-For 2 to 4 players, hot-seat with one joystick. Any of the seats can be played by the computer.
+For 2 to 4 players, hot-seat (joystick on the Atari, keyboard on the Apple). Any of the seats can be played by the computer.
+
+The Atari version is described first; see [Apple II version](#apple-ii-version) for the Apple.
 
 ## Running it
 
@@ -105,8 +107,60 @@ python3 test_qb.py
 
 Joystick input, real-time timing and what the sound actually sounds like can't be tested this way; those need checking by playing it.
 
+## Apple II version
+
+`apple2/QUEENBEE.DSK` is a self-booting 140K disk image: no DOS is needed. Boot it in drive 1 of slot 6, on a real machine or in an emulator such as [AppleWin](https://github.com/AppleWin/AppleWin). The title screen appears in about 2 seconds.
+
+**Requirements:** a 48K Apple II+, IIe, IIc or IIgs with a Disk II (or compatible) drive.
+
+**Controls**
+
+- Title screen: W/S sets the number of players, A/D how many are computers, SPACE or RETURN starts
+- In the game: W/A/S/D moves the cursor along the lines (Q/E/Z/C move diagonally, but W/A/S/D alone reaches every point)
+- SPACE or RETURN selects a bee, moves it, or passes on an empty point, exactly like fire on the Atari
+- ESC goes back to the title screen
+
+The board is white on black in hi-res, with a white honeycomb hive in the centre. The four armies are orange, blue, green and violet. Queens have a white crown, Workers are small, and Warriors are striped with a stinger. The rules, the computer players, the move buzz and the win fanfare are the same as on the Atari.
+
+### Apple II files
+
+Everything is in `apple2/`:
+
+| File | What it is |
+|---|---|
+| `QUEENBEE.DSK` | the self-booting disk image |
+| `qbapple.asm` | game source: Apple screen, keyboard and sound code, plus the game logic and AI copied unchanged from the Atari source (only the random tie-break comes from a software LFSR instead of POKEY) |
+| `boot.asm` | boot loader: the Disk II ROM loads track 0, then it reads tracks 1-4 to `$4000` with its own 6-and-2 disk reader, modelled on DOS 3.3's |
+| `aqbdata.asm` | hi-res board image and tables (generated, don't edit by hand) |
+| `gen_apple.py` | generates `aqbdata.asm`, reusing the board geometry from `src/gen_board.py` |
+| `build_dsk.py` | assembles the game and the boot loader and builds `QUEENBEE.DSK` |
+| `test_apple.py` | tests in the py65 emulator, including booting the disk through a simulated Disk II |
+| `a2render.py` | renders the hi-res screen to a picture, for previews |
+
+**Building** (Python 3 only, uses `src/asm6502.py`):
+
+```
+cd apple2
+python3 build_dsk.py
+```
+
+The sources also follow MADS syntax (`OPT H-` for raw binaries), but the disk layout comes from `build_dsk.py`.
+
+### Apple II tests
+
+`python3 test_apple.py` (needs `pip install py65`) checks:
+
+- booting the `.dsk` through a simulated Disk II with standard 6-and-2 tracks, a timed data latch and stepper-motor head movement, from several starting positions on the disk
+- setup, and the move rules against a brute-force reference
+- every hi-res byte after redraws, cursor moves and the win screen
+- the title keys, a whole move made with W/A/S/D and SPACE, and ESC
+- complete computer-vs-computer games for 2, 3 and 4 players
+- the speaker tone timing
+
+The Apple II version hasn't been tried on a real Apple or in an emulator yet. The real Disk II boot ROM isn't emulated, only its documented behaviour (loading track 0 to `$0800`), and the colours and sounds still need checking on real hardware.
+
 ## Credits
 
 - **Queen Bee** board game designed by Keith Budden (1974). This is an unofficial fan conversion, not affiliated with the designer or publisher.
 - Rules reference: [Queen Bee on the Sagme Diaries blog](https://sagme.blogspot.com/2013/04/queen-bee.html).
-- Atari conversion by Atari8guy.
+- Atari conversion and Apple II port by Atari8guy.
