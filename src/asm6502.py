@@ -163,7 +163,7 @@ def assemble(text):
             if mn == 'RUN':
                 run = evaluate(arg, syms, pass_no, where)
                 continue
-            if mn in ('INI', 'ICL', 'END'):
+            if mn in ('INI', 'ICL', 'END', 'OPT'):
                 continue
             if mn in ('.BYTE', '.BY'):
                 items, cur, q = [], '', False
