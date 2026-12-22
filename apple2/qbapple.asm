@@ -96,6 +96,9 @@ TP      = $C2          ; TONE: half-period loop count
 TNL     = $C3          ; TONE: number of half cycles
 TNH     = $C4
 QUITF   = $C5          ; 1 = ESC pressed: back to the title
+CURON   = $C6          ; 1 = cursor shown (it blinks while waiting for a key)
+BLKL    = $C7          ; blink timer
+BLKH    = $C8
 
 ; ---- RAM arrays (above the program, below $9600) ---------------------------
 ATK     = $9000        ; 96 bytes: 1 = an enemy can land here next turn
@@ -120,6 +123,7 @@ START
             STA NP
             LDA #1
             STA NC
+            STA CURON
 ; ---- title screen: choose players, SPACE/RETURN to start ------------------
 MENU
             JSR TITLE
@@ -207,9 +211,12 @@ TURN
             STA TURNDN
             LDA #$FF
             STA SEL
+            JSR CURHOME             ; cursor on your queen (a computer turn leaves it off)
+            LDA #1
+            STA CURON
             JSR DRAWALL
 TLOOP
-            JSR WAITKEY
+            JSR TWAIT               ; wait for a key, blinking the cursor
             CMP #$1B                ; ESC
             BNE TL_K
             LDA #1
@@ -256,6 +263,63 @@ TL_FIRE
             LDA TURNDN
             BEQ TLOOP
             RTS
+
+; put the cursor on the current player's queen (start of every human turn)
+CURHOME
+            LDX #95
+CH_LP
+            LDA OWN,X
+            CMP PLR
+            BNE CH_N
+            LDA TYP,X
+            CMP #1
+            BEQ CH_SET
+CH_N
+            DEX
+            BPL CH_LP
+            LDA CUR                 ; no queen found: keep a valid cursor
+            CMP #96
+            BCC CH_R
+            LDX #0
+CH_SET
+            STX CUR
+CH_R
+            RTS
+
+; wait for a key during a turn, blinking the cursor about 4 times a second
+TWAIT
+            LDA #0
+            STA BLKL
+            STA BLKH
+TW_LP
+            JSR RND
+            LDA KBD
+            BMI TW_KEY
+            INC BLKL
+            BNE TW_LP
+            INC BLKH
+            LDA BLKH
+            CMP #12
+            BCC TW_LP
+            LDA #0
+            STA BLKH
+            LDA CURON               ; toggle the cursor
+            EOR #1
+            STA CURON
+            LDA CUR
+            STA VV
+            JSR CELLDRAW
+            JMP TW_LP
+TW_KEY
+            LDA CURON               ; key pressed: make sure the cursor is shown
+            BNE TW_GET
+            LDA #1
+            STA CURON
+            LDA CUR
+            STA VV
+            JSR CELLDRAW
+TW_GET
+            JMP WAITKEY
 
 ; cursor keys for directions 0..7 (E, NE, N, NW, W, SW, S, SE)
 KEYS
@@ -1171,6 +1235,8 @@ CD_CUR
             LDA CUR
             CMP VV
             BNE CD_RET
+            LDA CURON               ; blink phase: cursor hidden
+            BEQ CD_RET
             LDA #12
             STA IDX
             JSR PUTV
