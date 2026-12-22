@@ -219,6 +219,7 @@ TURN
             STA TURNDN
             LDA #$FF
             STA SEL
+            JSR CURHOME             ; cursor on your queen (a computer turn leaves it off)
             JSR DRAWALL
 TLOOP
             JSR DELAY
@@ -260,6 +261,28 @@ TL_TRIG
             JSR ACTION
             LDA TURNDN
             BEQ TLOOP
+            RTS
+
+; put the cursor on the current player's queen (start of every human turn)
+CURHOME
+            LDX #95
+CH_LP
+            LDA OWN,X
+            CMP PLR
+            BNE CH_N
+            LDA TYP,X
+            CMP #1
+            BEQ CH_SET
+CH_N
+            DEX
+            BPL CH_LP
+            LDA CUR                 ; no queen found: keep a valid cursor
+            CMP #96
+            BCC CH_R
+            LDX #0
+CH_SET
+            STX CUR
+CH_R
             RTS
 
 ; fire pressed at cursor

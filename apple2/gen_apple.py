@@ -38,8 +38,8 @@ BEE = {
     3: [".......", ".W...W.", "..W.W..", ".BBBBB.", "BBBBBBB", "LLLLLLL",
         "BBBBBBB", "LLLLLLL", ".BBBBB.", "...W..."],                       # warrior: striped
 }
-CURSOR = ["WW...WW", "W.....W", ".......", ".......", ".......", ".......",
-          ".......", ".......", "W.....W", "WW...WW"]
+CURSOR = ["WWWWWWW", "W.....W", "W.....W", "W.....W", "W.....W", "W.....W",
+          "W.....W", "W.....W", "W.....W", "WWWWWWW"]               # box, blinks in TWAIT
 SELECT = ["WWWWWWW", ".......", ".......", ".......", ".......", ".......",
           ".......", ".......", ".......", "WWWWWWW"]
 
