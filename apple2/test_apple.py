@@ -47,6 +47,9 @@ class Machine(list):
             if a == 0xC000:
                 if not self.keys:
                     raise KeyboardInterrupt("no more keys")
+                if self.keys[0] is None:            # None = one poll with no key waiting
+                    self.keys.pop(0)
+                    return 0
                 return self.keys[0] | 0x80
             if a == 0xC010:
                 if self.keys:
@@ -163,6 +166,7 @@ def game_machine():
     mem[SENT] = 0xEA
     for name in ('WAITJ', 'TONE'):          # no real-time waits or tone loops in tests
         mem[SYM[name]] = 0x60
+    mem[SYM['CURON']] = 1                   # as START sets it
     m.memory = mem
     return m
 
@@ -436,6 +440,49 @@ def test_keys():
     check(zp(m2, 'QUITF') == 1, "ESC quits to the title")
 
 
+def test_after_computer_turn():
+    """Regression: a computer turn leaves CUR = $FF; the next human key press must not
+    draw outside the board (the bug Brett saw as residue in the lower right)."""
+    m = game_machine()
+    setzp(m, 'NP', 2)
+    setzp(m, 'NC', 1)
+    call(m, 'HGRON')
+    call(m, 'SETUP')
+    m.memory[SYM['FIRST'] + 1] = 1
+    setzp(m, 'PLR', 2)
+    call(m, 'AITURN')
+    check(zp(m, 'CUR') == 0xFF, "computer turn leaves the cursor off")
+    setzp(m, 'PLR', 1)
+    m.memory.keys = [ord(c) for c in 'DSAWDDSS']
+    try:
+        call(m, 'TURN')
+    except KeyboardInterrupt:
+        pass
+    cur = zp(m, 'CUR')
+    check(cur < 96, "cursor stays on the board (%d)" % cur)
+    check(hires(m) == ref_screen(m, 1, cur, 0xFF)[0], "screen clean after a computer turn and key moves")
+    # the turn starts on player 1's queen
+    m.memory.keys = []
+    try:
+        call(m, 'TURN')
+    except KeyboardInterrupt:
+        pass
+    q = [v for v in range(96) if arr(m, 'OWN', v) == 1 and arr(m, 'TYP', v) == 1][0]
+    check(zp(m, 'CUR') == q, "human turn starts with the cursor on your queen")
+
+    # blinking: with no key for a while the cursor disappears, a key brings it back
+    m.memory.keys = [None] * 3200
+    try:
+        call(m, 'TWAIT')
+    except KeyboardInterrupt:
+        pass
+    check(zp(m, 'CURON') == 0 and hires(m) == ref_screen(m, 1, 0xFF, 0xFF)[0], "cursor blinks off")
+    m.memory.keys = [ord('d')]
+    call(m, 'TWAIT')
+    check(m.a == ord('D') and zp(m, 'CURON') == 1 and hires(m) == ref_screen(m, 1, q, 0xFF)[0],
+          "a key shows the cursor again")
+
+
 def test_title():
     m = game_machine()
     setzp(m, 'NP', 3)
@@ -507,6 +554,7 @@ def main():
     test_paths()
     test_screen()
     test_keys()
+    test_after_computer_turn()
     test_title()
     test_selfplay()
     test_sound()

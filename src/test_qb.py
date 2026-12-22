@@ -361,6 +361,18 @@ def test_redraw():
     check(screen(m2) == BMP, "bitmap copied to screen")
 
 
+def test_curhome():
+    """A computer turn leaves CUR = $FF; a human turn must start on that player's queen."""
+    m = fresh()
+    setzp(m, 'NP', 3)
+    call(m, 'SETUP')
+    for p in (1, 2, 3):
+        setzp(m, 'CUR', 0xFF)
+        setzp(m, 'PLR', p)
+        call(m, 'CURHOME')
+        check(zp(m, 'CUR') == FORMC_CHOSEN[3][p - 1][0], "CURHOME puts the cursor on P%d's queen" % p)
+
+
 def test_open():
     m = fresh()
     m.memory[0xE456] = 0x60                   # stub CIOV = RTS
@@ -420,6 +432,7 @@ def main():
     test_hive_win()
     test_redraw()
     test_open()
+    test_curhome()
     test_title()
     test_iscpu()
     test_ai_legal()
